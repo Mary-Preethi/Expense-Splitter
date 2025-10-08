@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 Expense Splitter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .screen {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #666;
+            border: 2px solid #e9ecef;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        select.form-control {
+            appearance: none;
+            background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") no-repeat right 12px center/16px;
+        }
+
+        .group-card {
+            border: 2px solid #f1f3f4;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .group-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .group-card h3 {
+            margin-bottom: 10px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .group-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .expense-item {
+            border-left: 4px solid #667eea;
+            background: #f8f9ff;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .expense-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .balance-summary {
+            background: linear-gradient(135deg, #f8f9ff, #fff);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .balance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .balance-item:last-child {
+            border-bottom: none;
+        }
+
+        .balance-positive {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .balance-negative {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .settlement-suggestions {
+            background: #f0f8ff;
+            border: 2px solid #e3f2fd;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .settlement-item {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .stats-card {
+            text-align: center;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 12px;
+            padding: 30px 20px;
+        }
+
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .member-tag {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 2px;
+        }
+
+        .category-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-nav {
+                justify-content: center;
+            }
+            
+            .nav-btn {
+                padding: 10px 16px;
+                font-size: 12px;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Expense Splitter</h1>
+            <p>Split expenses fairly with your friends, roommates, or travel buddies</p>
+        </div>
+
+        <nav class="main-nav">
+            <button class="nav-btn active" onclick="showScreen('dashboard')">🏠 Dashboard</button>
+            <button class="nav-btn" onclick="showScreen('groups')">👥 Groups</button>
+            <button class="nav-btn" onclick="showScreen('analytics')">📊 Analytics</button>
+        </nav>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard" class="screen active">
+            <div class="grid">
+                <div class="stats-card">
+                    <div class="stats-number" id="totalGroups">0</div>
+                    <div>Active Groups</div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-number" id="totalExpenses">₹0</div>
+                    <div>Total Expenses</div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-number" id="pendingSettlements">0</div>
+                    <div>Pending Settlements</div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 30px 0 20px 0;">
+                <h2>Your Groups</h2>
+                <button class="btn btn-primary" onclick="showCreateGroupModal()">+ Create New Group</button>
+            </div>
+            
+            <div id="groupsList">
+                <div class="empty-state">
+                    <h3>🎯 Ready to split some expenses?</h3>
+                    <p>Create your first group to get started!</p>
+                    <button class="btn btn-primary" onclick="showCreateGroupModal()">Create First Group</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Groups Screen -->
+        <div id="groups" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 id="groupTitle">Select a Group</h2>
+                <div>
+                    <button class="btn btn-primary" onclick="showAddExpenseModal()" id="addExpenseBtn" style="display: none;">+ Add Expense</button>
+                    <button class="btn btn-secondary" onclick="showScreen('dashboard')">← Back to Dashboard</button>
+                </div>
+            </div>
+
+            <div id="groupSelector" style="margin-bottom: 20px;">
+                <select id="groupSelect" class="form-control" onchange="selectGroup(this.value)">
+                    <option value="">Choose a group...</option>
+                </select>
+            </div>
+
+            <div id="groupDetails" style="display: none;">
+                <div class="grid">
+                    <div>
+                        <h3>📝 Recent Expenses</h3>
+                        <div id="expensesList"></div>
+                    </div>
+                    <div>
+                        <h3>⚖️ Balance Summary</h3>
+                        <div id="balanceSheet"></div>
+                        
+                        <h3 style="margin-top: 30px;">💡 Settlement Suggestions</h3>
+                        <div id="settlementSuggestions"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Screen -->
+        <div id="analytics" class="screen">
+            <h2>📊 Analytics Dashboard</h2>
+            
+            <div style="margin-bottom: 20px;">
+                <select id="analyticsGroupSelect" class="form-control" onchange="updateAnalytics(this.value)" style="max-width: 300px;">
+                    <option value="">Select group for analytics...</option>
+                </select>
+            </div>
+
+            <div id="analyticsContent" style="display: none;">
+                <div class="grid">
+                    <div class="chart-container">
+                        <h3>💳 Spending by Category</h3>
+                        <canvas id="categoryChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>👑 Top Spenders</h3>
+                        <canvas id="spendersChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <button class="btn btn-secondary" onclick="exportToPDF()">📄 Export PDF</button>
+                    <button class="btn btn-secondary" onclick="exportToCSV()">📊 Export CSV</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Group Modal -->
+        <div id="createGroupModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('createGroupModal')">&times;</span>
+                <h2>Create New Group</h2>
+                <form id="createGroupForm" onsubmit="createGroup(event)">
+                    <div class="form-group">
+                        <label>Group Name</label>
+                        <input type="text" class="form-control" id="groupName" placeholder="e.g., Goa Trip, Roommates" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Members (one per line)</label>
+                        <textarea class="form-control" id="groupMembers" rows="4" placeholder="Mary&#10;John&#10;Priya" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Currency</label>
+                        <select class="form-control" id="groupCurrency">
+                            <option value="₹">₹ Indian Rupee</option>
+                            <option value="$">$ US Dollar</option>
+                            <option value="€">€ Euro</option>
+                            <option value="£">£ British Pound</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Group</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('createGroupModal')">Cancel</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Expense Modal -->
+        <div id="addExpenseModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('addExpenseModal')">&times;</span>
+                <h2>Add New Expense</h2>
+                <form id="addExpenseForm" onsubmit="addExpense(event)">
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" class="form-control" id="expenseDescription" placeholder="e.g., Hotel Booking, Dinner" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount</label>
+                        <input type="number" class="form-control" id="expenseAmount" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select class="form-control" id="expenseCategory">
+                            <option value="food">🍔 Food & Drinks</option>
+                            <option value="accommodation">🏠 Accommodation</option>
+                            <option value="travel">🚕 Travel & Transport</option>
+                            <option value="shopping">🛍️ Shopping</option>
+                            <option value="entertainment">🎬 Entertainment</option>
+                            <option value="utilities">⚡ Utilities</option>
+                            <option value="other">
